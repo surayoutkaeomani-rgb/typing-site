@@ -1493,5 +1493,97 @@ $("#langs").onclick=e=>{
 };
 buildKb();buildOpts();reset();initAuth();
 </script>
+  <style>
+  /* ===== Christmas snow ===== */
+  #snowCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998}
+  body:not(.xmas-on) #snowCanvas{display:none}
+
+  /* หิมะคลุมปุ่มไอคอน: เพิ่ม selector ปุ่มของเว็บคุณในบรรทัดนี้ได้ */
+  body.xmas-on :is(.icon-btn, .icon-button, button[class*="icon"], [data-snow]){
+    position:relative;
+  }
+  body.xmas-on :is(.icon-btn, .icon-button, button[class*="icon"], [data-snow])::before{
+    content:"";position:absolute;pointer-events:none;z-index:2;
+    top:-5px;left:6%;right:6%;height:10px;
+    background:#fff;border-radius:10px 10px 5px 5px;
+    box-shadow:0 1px 2px rgba(0,0,0,.18);
+  }
+  body.xmas-on :is(.icon-btn, .icon-button, button[class*="icon"], [data-snow])::after{
+    content:"";position:absolute;pointer-events:none;z-index:2;
+    top:-1px;left:16%;width:7px;height:7px;border-radius:50%;
+    background:#fff;
+    box-shadow:9px 2px 0 1px #fff, 19px 0 0 0 #fff;
+  }
+
+  /* ปุ่มเปิด/ปิด ขวาล่าง */
+  #snowToggle{
+    position:fixed;right:14px;bottom:14px;z-index:9999;
+    width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;
+    background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.25);
+    font-size:17px;line-height:34px;text-align:center;padding:0;
+    transition:transform .15s, opacity .15s;
+  }
+  #snowToggle:hover{transform:scale(1.1)}
+  body:not(.xmas-on) #snowToggle{opacity:.55;filter:grayscale(1)}
+</style>
+
+<canvas id="snowCanvas"></canvas>
+<button id="snowToggle" type="button" title="เปิด/ปิดหิมะ" aria-label="เปิด/ปิดหิมะ" data-snow>❄️</button>
+
+<script>
+(function(){
+  var KEY='xmasSnow', body=document.body;
+  var cv=document.getElementById('snowCanvas'), ctx=cv.getContext('2d');
+  var btn=document.getElementById('snowToggle');
+  var flakes=[], W=0, H=0, raf=null, running=false;
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function load(){ try{var v=localStorage.getItem(KEY); return v===null?!reduce:v==='1';}catch(e){return !reduce;} }
+  function save(v){ try{localStorage.setItem(KEY,v?'1':'0');}catch(e){} }
+
+  function resize(){
+    var d=window.devicePixelRatio||1;
+    W=innerWidth; H=innerHeight;
+    cv.width=W*d; cv.height=H*d; ctx.setTransform(d,0,0,d,0,0);
+    var n=Math.min(110,Math.floor(W/14));
+    while(flakes.length<n) flakes.push(make(true));
+    flakes.length=n;
+  }
+  function make(rand){
+    return {x:Math.random()*W, y:rand?Math.random()*H:-10,
+            r:1.2+Math.random()*3, v:.5+Math.random()*1.2,
+            s:Math.random()*Math.PI*2, w:.3+Math.random()*.8};
+  }
+  function tick(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='rgba(255,255,255,.9)';
+    for(var i=0;i<flakes.length;i++){
+      var f=flakes[i];
+      f.y+=f.v; f.s+=.02; f.x+=Math.sin(f.s)*f.w;
+      if(f.y>H+10||f.x<-10||f.x>W+10) flakes[i]=make(false);
+      ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,6.283); ctx.fill();
+    }
+    raf=requestAnimationFrame(tick);
+  }
+  function start(){ if(!running){running=true;tick();} }
+  function stop(){ running=false; cancelAnimationFrame(raf); ctx.clearRect(0,0,W,H); }
+
+  function apply(on){
+    body.classList.toggle('xmas-on',on);
+    btn.setAttribute('aria-pressed',on);
+    on?start():stop();
+  }
+
+  resize(); addEventListener('resize',resize);
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden) {cancelAnimationFrame(raf);running=false;}
+    else if(body.classList.contains('xmas-on')) start();
+  });
+  btn.addEventListener('click',function(){
+    var on=!body.classList.contains('xmas-on'); save(on); apply(on);
+  });
+  apply(load());
+})();
+</script>
 </body>
 </html>
